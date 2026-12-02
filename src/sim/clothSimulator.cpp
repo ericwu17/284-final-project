@@ -338,7 +338,7 @@ bool ClothSimulator::startMetricsLog(const std::string &path) {
   }
   metrics_frame = 0;
   metrics_t0 = sim_time;
-  metrics_log.record(Jello::measureFrame(*body, 0, 0.0, 0.0));
+  metrics_log.record(Jello::measureFrame(*body, 0, 0.0, 0.0, gravity));
   std::cout << "[Metrics] Logging to " << path << std::endl;
   if (metrics_box) metrics_box->setChecked(true);
   return true;
@@ -410,7 +410,8 @@ void ClothSimulator::drawContents() {
       if (metrics_log.isOpen()) {
         metrics_frame++;
         metrics_log.record(Jello::measureFrame(*body, metrics_frame,
-                                               sim_time + 1.0 / frames_per_sec - metrics_t0, step_ms));
+                                               sim_time + 1.0 / frames_per_sec - metrics_t0, step_ms,
+                                               gravity));
       }
 
       Jello::Stability st = Jello::checkStability(*body);

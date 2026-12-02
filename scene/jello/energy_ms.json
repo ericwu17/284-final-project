@@ -1,0 +1,9 @@
+{
+  "description": "Energy test (Stage E1), mass-spring: a block squashed to 80% height and widened 10% in x and z, released at rest in zero gravity with no ground and no damping, so nothing outside the solver adds or removes energy. Same springs and volume penalty as drop_ms_volume.json (ks = 300 N/m, kv = 1e5 Pa); kd = 0. Total energy should stay constant; any change is the integrator's.",
+  "jello": { "size": [0.1, 0.1, 0.1], "cells": [8, 8, 8], "origin": [-0.05, 0.1, -0.05], "density": 1050,
+             "initial_scale": [1.1, 0.8, 1.1] },
+  "solver": "mass_spring",
+  "mass_spring": { "ks": 300, "kd": 0.0, "substeps": 150, "kv": 1e5, "volume": true },
+  "gravity": [0, 0, 0],
+  "ground": null
+}

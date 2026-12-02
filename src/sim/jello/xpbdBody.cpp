@@ -21,6 +21,29 @@ std::vector<SolverParam> XPBDBody::params() {
   return out;
 }
 
+ElasticEnergy XPBDBody::elasticEnergy() const {
+  // XPBD's constraint potential U = 1/2 C^2 / alpha (Macklin et al. 2016,
+  // eq. 1): 1/2 (l - L0)^2 / alpha per edge, 1/2 (V - V0)^2 / (V0 alpha_v) per
+  // tet. With alpha = 1/ks and alpha_v = 1/kv this is exactly the mass-spring
+  // energy. A rigid constraint (alpha = 0) stores no energy; it is left out.
+  ElasticEnergy e;
+  if (p.edgeCompliance > 0) {
+    for (size_t k = 0; k < mesh_.edges.size(); k++) {
+      double C = (x[mesh_.edges[k][1]] - x[mesh_.edges[k][0]]).norm() - restLength[k];
+      e.edges += 0.5 * C * C / p.edgeCompliance;
+    }
+  }
+  if (p.volume && p.volumeCompliance > 0) {
+    for (size_t t = 0; t < mesh_.tets.size(); t++) {
+      const auto &tet = mesh_.tets[t];
+      double V0 = mesh_.restVolumes[t];
+      double C = tetVolume(x[tet[0]], x[tet[1]], x[tet[2]], x[tet[3]]) - V0;
+      e.volume += 0.5 * C * C / (V0 * p.volumeCompliance);
+    }
+  }
+  return e;
+}
+
 void XPBDBody::step(double frameDt, const SimContext &ctx) {
   const int n = std::max(1, p.substeps);
   const double h = frameDt / n;

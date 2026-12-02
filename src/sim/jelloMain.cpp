@@ -303,7 +303,7 @@ int run(int argc, char **argv) {
       fprintf(stderr, "Error: cannot write %s/metrics.csv\n", outDir.c_str());
       return 2;
     }
-    log.record(measureFrame(*body, 0, 0.0, 0.0));
+    log.record(measureFrame(*body, 0, 0.0, 0.0, ctx.gravity));
   }
 
   if (!quiet) {
@@ -323,7 +323,7 @@ int run(int argc, char **argv) {
     double stepMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     simMs += stepMs;
     st = checkStability(*body);
-    FrameMetrics m = measureFrame(*body, frame + 1, (frame + 1) / fps, stepMs);
+    FrameMetrics m = measureFrame(*body, frame + 1, (frame + 1) / fps, stepMs, ctx.gravity);
     log.record(m);
     if (!exportFrame(frame + 1)) return 2;  // after timing: step_ms excludes export
     if (st.ok) maxVolErr = std::max(maxVolErr, std::abs(m.volErrPct));

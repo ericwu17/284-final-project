@@ -25,6 +25,8 @@ Outputs:
       height  vertical extent (mm)
       yaw     rotation about the vertical axis (deg)
       mintet  smallest tet volume / rest volume
+      energy  total energy (J); kinetic: kinetic energy (J)
+              (scripts/plot_energy.py has the energy-specific figures)
     or, with --timing, wall-clock ms per simulated frame (frame 0
     excluded): one bar per run at the median, whisker 5-95 percentile,
     colored by solver, labeled with the run's worst volume error.
@@ -58,6 +60,8 @@ PANELS = {  # column, scale, axis label
     "height": ("height", 1000, "block height (mm)"),
     "yaw": ("yaw_deg", 1, "yaw (deg)"),
     "mintet": ("min_tet_vol_ratio", 1, "min tet volume / rest"),
+    "energy": ("e_total", 1, "total energy (J)"),
+    "kinetic": ("e_kinetic", 1, "kinetic energy (J)"),
 }
 
 

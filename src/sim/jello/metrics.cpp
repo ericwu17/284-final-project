@@ -39,7 +39,8 @@ Stability checkStability(const SoftBody &body, double maxBBoxRatio) {
   return s;
 }
 
-FrameMetrics measureFrame(const SoftBody &body, int frame, double t, double stepMs) {
+FrameMetrics measureFrame(const SoftBody &body, int frame, double t, double stepMs,
+                          const Vector3D &gravity) {
   FrameMetrics m;
   m.frame = frame;
   m.t = t;
@@ -97,6 +98,14 @@ FrameMetrics measureFrame(const SoftBody &body, int frame, double t, double step
   Vector3D u = x[mesh.vertexId(mesh.nx, mesh.ny, mesh.nz)] - x[mesh.vertexId(0, mesh.ny, mesh.nz)];
   m.yawDeg = atan2(-u.z, u.x) * 180 / M_PI;
   m.tiltDeg = asin(u.y / u.norm()) * 180 / M_PI;
+
+  // Energy.
+  m.kinetic = body.kineticEnergy();
+  for (size_t i = 0; i < x.size(); i++) m.gravityPE -= body.mass[i] * dot(gravity, x[i]);
+  ElasticEnergy elastic = body.elasticEnergy();
+  m.edgePE = elastic.edges;
+  m.volumePE = elastic.volume;
+  m.totalEnergy = m.kinetic + m.gravityPE + m.edgePE + m.volumePE;
   return m;
 }
 
@@ -124,7 +133,8 @@ bool MetricsLogger::open(const std::string &path) {
   rows_ = 0;
   fprintf(file, "frame,t,volume,vol_err_pct,com_x,com_y,com_z,top_y,height,"
                 "min_tet_vol_ratio,n_inverted,bbox_ratio,has_nan,step_ms,yaw_deg,tilt_deg,"
-                "top_x,top_z,bottom_x,bottom_z\n");
+                "top_x,top_z,bottom_x,bottom_z,"
+                "e_kinetic,e_gravity,e_edges,e_volume,e_total\n");
   return true;
 }
 
@@ -132,10 +142,11 @@ void MetricsLogger::record(const FrameMetrics &m) {
   if (!file) return;
   fprintf(file,
           "%d,%.6f,%.9e,%.6f,%.7f,%.7f,%.7f,%.7f,%.7f,%.6f,%d,%.6f,%d,%.4f,%.4f,%.4f,"
-          "%.7f,%.7f,%.7f,%.7f\n",
+          "%.7f,%.7f,%.7f,%.7f,%.9e,%.9e,%.9e,%.9e,%.9e\n",
           m.frame, m.t, m.volume, m.volErrPct, m.com.x, m.com.y, m.com.z, m.topY, m.height,
           m.minTetVolRatio, m.nInverted, m.bboxRatio, m.hasNaN ? 1 : 0, m.stepMs, m.yawDeg,
-          m.tiltDeg, m.topX, m.topZ, m.bottomX, m.bottomZ);
+          m.tiltDeg, m.topX, m.topZ, m.bottomX, m.bottomZ, m.kinetic, m.gravityPE, m.edgePE,
+          m.volumePE, m.totalEnergy);
   rows_++;
 }
 

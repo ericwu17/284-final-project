@@ -19,6 +19,14 @@ struct SimContext {
 
 // One tunable solver parameter, so the viewer can build its controls without
 // knowing which solver it has. Exactly one of the value pointers is set.
+// Elastic potential energy of a body, split by the term it comes from (J).
+// Each solver reports the energy its forces (mass-spring) or constraints
+// (XPBD) are derived from, so the two are comparable at matched stiffness.
+struct ElasticEnergy {
+  double edges = 0;   // edge springs / distance constraints
+  double volume = 0;  // per-tet volume penalty / volume constraints (0 if off)
+};
+
 struct SolverParam {
   std::string name;
   std::string units;
@@ -39,10 +47,14 @@ class SoftBody {
   // Advance the state by one output frame (frameDt seconds). Solvers choose
   // their own substeps inside.
   virtual void step(double frameDt, const SimContext &ctx) = 0;
-  // Back to the rest pose, moving at initialVelocity.
+  // Back to the rest pose (scaled by initialScale), moving at initialVelocity.
   virtual void reset();
   // Parameters the viewer may edit live (pointers into the solver).
   virtual std::vector<SolverParam> params() { return {}; }
+  // Elastic potential energy of the current pose (0 for a body without one).
+  virtual ElasticEnergy elasticEnergy() const { return {}; }
+  // Kinetic energy 1/2 sum m |v|^2 (J).
+  double kineticEnergy() const;
 
   const TetMesh &mesh() const { return mesh_; }
   double density() const { return density_; }
@@ -53,6 +65,10 @@ class SoftBody {
   std::vector<double> mass;      // lumped: each tet gives density * V / 4 to each vertex
   std::vector<double> invMass;   // 1 / mass (0 would mean pinned)
   Vector3D initialVelocity = Vector3D(0, 0, 0);  // every vertex, after reset()
+  // reset() starts from the rest pose scaled per axis about the block's
+  // center, so a body can start deformed (energy tests: a squashed block
+  // released in zero gravity). (1, 1, 1) is the rest pose.
+  Vector3D initialScale = Vector3D(1, 1, 1);
 
  protected:
   TetMesh mesh_;

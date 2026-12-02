@@ -481,6 +481,22 @@ Both use the same geometric quantities (`tetVolume`, `tetVolumeGradients` in `te
 - **1-minute video:** 0–8 s title and tet mesh (P1-02, P2-01, P2-03) → 8–25 s GUI side-by-side drop and shake (C2-03, plus M2-01/X2-01 volume on/off) → 25–50 s rendered sequences (I1-05, I1-06) → 50–60 s plots (Q1-01) and next steps. Build it with ffmpeg concat plus drawtext captions, or any editor. Log it as `I2-01`.
 - **Slides (2–3):** (1) what we built, with the pipeline diagram and hero still; (2) results so far (volume plot and side-by-side GIF); (3) what's next. Log the exported PDF as `I2-02`.
 
+### Stage E1: Energy conservation, mass-spring vs XPBD (after the milestone)
+
+Suggested at the milestone check-in: graph how each solver does or does not preserve energy.
+
+- **Built:**
+  - Every `metrics.csv` row now ends with `e_kinetic, e_gravity, e_edges, e_volume, e_total` (J). Gravitational energy is `-Σ m g·x`, so it is measured from y = 0 (the ground). `SoftBody::elasticEnergy()` returns the potential each solver's forces or constraints come from: `½ ks (l − L0)²` and `½ kv (V − V0)² / V0` for mass-spring, and `½ C² / α` for XPBD, which is the same energy at matched compliance. Older plot scripts still work because the new columns come last.
+  - Scene option `jello.initial_scale` starts the block deformed: the rest pose scaled per axis about its center.
+  - `scene/jello/energy_{ms,xpbd}.json`: a block squashed to 80% height and released in zero gravity, with no ground and no damping, using matched material (ks 300 N/m, kv 1e5 Pa). Any change in total energy comes from the integrator.
+  - `scripts/plot_energy.py`, with modes `breakdown` (energy terms per run), `total` (E/E0 per run, optional log axis and kinetic panel) and `sweep` (energy left and late-time decay rate against substeps, with a power-law fit).
+- **Captures:** E1-01 breakdown, E1-02 total energy vs substeps, E1-03 decay sweep (including mesh resolution), E1-04 drop with contact and damping.
+- **Findings:**
+  - Mass-spring (semi-implicit Euler, which is symplectic) keeps total energy within about ±2% over 3 s at every stable substep count. Below the stability limit (about 70 substeps here) it stays conserved until it suddenly blows up (E1-01, E1-02).
+  - XPBD loses energy with every damping term off: 96% in 0.33 s at 150 substeps on 8³. The constraint projection is evaluated at the predicted position x + h v, which makes each substep a linearized backward Euler step. The late-time decay rate is proportional to h (fitted exponents 0.93–0.98) and doubles with each mesh refinement at fixed h, consistent with a rate of about h ω² (E1-03).
+  - At very few substeps, XPBD's leftover energy (~1e-5 E0) is a slow rigid spin from the Gauss–Seidel sweep, not deformation (the yaw artifact from X2).
+  - In the drop, contact is inelastic for both solvers. XPBD settles the same way with edge damping 0.02 or 0, so its numerical damping outweighs the damping parameter. Undamped mass-spring loses energy only at impacts and is still jiggling at 2.5 s (E1-04).
+
 ---
 
 ## 4. Dependency graph

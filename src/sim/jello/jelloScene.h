@@ -19,7 +19,7 @@ namespace Jello {
 //     "description": "free text, ignored",
 //     "jello":  { "size": [0.1, 0.1, 0.1], "cells": [8, 8, 8],
 //                 "origin": [-0.05, 0.1, -0.05], "density": 1050,
-//                 "velocity": [0, 0, 0] },
+//                 "velocity": [0, 0, 0], "initial_scale": [1, 1, 1] },
 //     "solver": "mass_spring",
 //     "mass_spring": { "ks": 300, "kd": 0.02, "substeps": 100, "kv": 1e5, "volume": true },
 //     "xpbd":   { "edge_compliance": 0.00333, "edge_damping": 0.02, "substeps": 100,
@@ -31,6 +31,9 @@ namespace Jello {
 //                            "start": 1.0, "ramp": 0.5 } },
 //     "camera": { "target": [0.1, 0.05, 0], "distance": 0.6 }
 //   }
+// "initial_scale" starts the block deformed: the rest pose scaled per axis
+// about its center (energy tests release a squashed block in zero gravity).
+// "ground": null removes the ground.
 // "plate" adds a kinematic box (see KinematicPlate) on top of the ground;
 // without "shake" (or with amplitude 0) it stays still.
 // "camera" only affects the viewer: what the presets look at, and from how
@@ -43,6 +46,7 @@ struct JelloScene {
   Vector3D origin = Vector3D(-0.05, 0.0, -0.05);  // minimum corner of the block
   double density = 1050;                          // kg/m^3
   Vector3D velocity = Vector3D(0, 0, 0);          // initial velocity of every vertex (m/s)
+  Vector3D initialScale = Vector3D(1, 1, 1);      // initial per-axis scale about the center
 
   std::string solver = "static";  // "static", "mass_spring", or "xpbd"
   MassSpringParams massSpring;

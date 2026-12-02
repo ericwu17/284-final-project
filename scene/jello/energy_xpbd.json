@@ -1,0 +1,9 @@
+{
+  "description": "Energy test (Stage E1), XPBD: the same squashed block, zero gravity, no ground and no damping as energy_ms.json, with the matched material (edge compliance 1/300 m/N = ks 300 N/m, volume compliance 1e-5 1/Pa = kv 1e5 Pa); edge damping 0. Total energy should stay constant; any change is the solver's.",
+  "jello": { "size": [0.1, 0.1, 0.1], "cells": [8, 8, 8], "origin": [-0.05, 0.1, -0.05], "density": 1050,
+             "initial_scale": [1.1, 0.8, 1.1] },
+  "solver": "xpbd",
+  "xpbd": { "edge_compliance": 0.0033333333, "edge_damping": 0.0, "substeps": 150, "volume_compliance": 1e-5, "volume": true },
+  "gravity": [0, 0, 0],
+  "ground": null
+}

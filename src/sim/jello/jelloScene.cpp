@@ -84,8 +84,11 @@ bool JelloScene::load(const std::string &path, std::string *error,
 
     if (has(j, "jello")) {
       const json &b = j["jello"];
-      checkKeys(b, "jello", {"size", "cells", "origin", "density", "velocity"});
+      checkKeys(b, "jello", {"size", "cells", "origin", "density", "velocity", "initial_scale"});
       velocity = readVec3(b, "velocity", velocity);
+      initialScale = readVec3(b, "initial_scale", initialScale);
+      if (initialScale.x <= 0 || initialScale.y <= 0 || initialScale.z <= 0)
+        throw std::runtime_error("\"initial_scale\" must be > 0");
       size = readVec3(b, "size", size);
       origin = readVec3(b, "origin", origin);
       density = readNumber(b, "density", density);
@@ -196,6 +199,7 @@ std::unique_ptr<SoftBody> JelloScene::buildBody(std::string *error) const {
   }
   if (solver != "static") {
     body->initialVelocity = velocity;
+    body->initialScale = initialScale;
     body->reset();
   }
   return body;
@@ -216,7 +220,8 @@ std::string JelloScene::toJson() const {
                 {"cells", json::array({cells[0], cells[1], cells[2]})},
                 {"origin", vec(origin)},
                 {"density", density},
-                {"velocity", vec(velocity)}};
+                {"velocity", vec(velocity)},
+                {"initial_scale", vec(initialScale)}};
   j["solver"] = solver;
   j["mass_spring"] = {{"ks", massSpring.ks}, {"kd", massSpring.kd},
                       {"substeps", massSpring.substeps}, {"kv", massSpring.kv},

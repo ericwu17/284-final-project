@@ -41,15 +41,26 @@ struct FrameMetrics {
   // about the vertical axis, tilt its angle above horizontal. Shows the
   // spurious spin XPBD picks up at low substep counts (Stage X2).
   double yawDeg = 0, tiltDeg = 0;
+  // Energy (J). Gravitational energy is -sum m g.x, i.e. measured from the
+  // plane through the origin perpendicular to g (the ground, y = 0, in every
+  // scene), so a drop starts with positive potential energy.
+  double kinetic = 0;          // 1/2 sum m |v|^2
+  double gravityPE = 0;        // -sum m g.x
+  double edgePE = 0;           // springs / distance constraints
+  double volumePE = 0;         // volume penalty / volume constraints
+  double totalEnergy = 0;      // sum of the four
 };
 
 // Measures the body as it is now. NaN positions give NaN sums; hasNaN says so.
-FrameMetrics measureFrame(const SoftBody &body, int frame, double t, double stepMs);
+// `gravity` is only used for the gravitational potential energy.
+FrameMetrics measureFrame(const SoftBody &body, int frame, double t, double stepMs,
+                          const Vector3D &gravity = Vector3D(0, -9.8, 0));
 
 // Writes FrameMetrics rows to a CSV file, one per output frame, with a header:
 //   frame,t,volume,vol_err_pct,com_x,com_y,com_z,top_y,height,
 //   min_tet_vol_ratio,n_inverted,bbox_ratio,has_nan,step_ms,yaw_deg,tilt_deg,
-//   top_x,top_z,bottom_x,bottom_z
+//   top_x,top_z,bottom_x,bottom_z,
+//   e_kinetic,e_gravity,e_edges,e_volume,e_total
 // Used by jellosim --out and by the viewer's metrics toggle (key M).
 class MetricsLogger {
  public:

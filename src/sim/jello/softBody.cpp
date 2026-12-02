@@ -16,7 +16,22 @@ SoftBody::SoftBody(const TetMesh &mesh, double density) : mesh_(mesh), density_(
 
 void SoftBody::reset() {
   x = mesh_.rest;
+  if (initialScale.x != 1 || initialScale.y != 1 || initialScale.z != 1) {
+    Vector3D center(0, 0, 0);
+    for (const Vector3D &p : x) center += p;
+    center /= (double)x.size();
+    for (Vector3D &p : x) {
+      Vector3D d = p - center;
+      p = center + Vector3D(initialScale.x * d.x, initialScale.y * d.y, initialScale.z * d.z);
+    }
+  }
   v.assign(mesh_.numVerts(), initialVelocity);
+}
+
+double SoftBody::kineticEnergy() const {
+  double e = 0;
+  for (size_t i = 0; i < v.size(); i++) e += 0.5 * mass[i] * v[i].norm2();
+  return e;
 }
 
 double SoftBody::totalMass() const {

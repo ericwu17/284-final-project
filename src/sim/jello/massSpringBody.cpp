@@ -21,6 +21,25 @@ std::vector<SolverParam> MassSpringBody::params() {
   return out;
 }
 
+ElasticEnergy MassSpringBody::elasticEnergy() const {
+  // The potentials the forces in substep() are the gradients of:
+  // 1/2 ks (l - L0)^2 per spring, 1/2 kv (V - V0)^2 / V0 per tet.
+  ElasticEnergy e;
+  for (size_t k = 0; k < mesh_.edges.size(); k++) {
+    double stretch = (x[mesh_.edges[k][1]] - x[mesh_.edges[k][0]]).norm() - restLength[k];
+    e.edges += 0.5 * p.ks * stretch * stretch;
+  }
+  if (p.volume && p.kv > 0) {
+    for (size_t t = 0; t < mesh_.tets.size(); t++) {
+      const auto &tet = mesh_.tets[t];
+      double V0 = mesh_.restVolumes[t];
+      double dV = tetVolume(x[tet[0]], x[tet[1]], x[tet[2]], x[tet[3]]) - V0;
+      e.volume += 0.5 * p.kv * dV * dV / V0;
+    }
+  }
+  return e;
+}
+
 void MassSpringBody::step(double frameDt, const SimContext &ctx) {
   const int n = std::max(1, p.substeps);
   const double h = frameDt / n;

@@ -30,6 +30,7 @@ class MassSpringBody : public SoftBody {
   std::string name() const override { return "mass_spring"; }
   void step(double frameDt, const SimContext &ctx) override;
   std::vector<SolverParam> params() override;
+  ElasticEnergy elasticEnergy() const override;
 
   MassSpringParams p;
 
