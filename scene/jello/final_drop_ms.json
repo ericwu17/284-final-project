@@ -1,0 +1,33 @@
+{
+  "description": "Final render, drop, mass-spring, calibrated to the real jello (Stage K1): edge_modulus 9846.8 Pa, edge_viscosity 12.766 Pa s (fitted on the cylinder, scene/jello/calib_ms.json; per-volume springs carry over to this mesh), kv 1e6 Pa. 400 substeps. Same block, camera and contacts as i1_drop_ms.json: 10 cm red jello block dropped 10 cm onto the floor (ground friction 0.5).",
+  "jello": {
+    "size": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "cells": [
+      8,
+      8,
+      8
+    ],
+    "origin": [
+      -0.05,
+      0.1,
+      -0.05
+    ],
+    "density": 1050
+  },
+  "solver": "mass_spring",
+  "mass_spring": {
+    "edge_modulus": 9846.8,
+    "edge_viscosity": 12.766,
+    "substeps": 400,
+    "kv": 1000000.0,
+    "volume": true
+  },
+  "ground": {
+    "y": 0.0,
+    "friction": 0.5
+  }
+}

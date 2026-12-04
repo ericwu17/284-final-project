@@ -1,0 +1,65 @@
+{
+  "description": "Final render, shake, XPBD, calibrated to the real jello (Stage K1): edge_modulus 9939.4 Pa, edge_viscosity 12.1 Pa s (fitted on the cylinder, scene/jello/calib_xpbd.json), volume compliance 1e-6 1/Pa. 200 substeps (100 is unstable on this softer material: the drop inverts tets). Same block, camera and contacts as i1_shake_xpbd.json: the block rests on a 25 cm plate (friction 0.3) that shakes along x from t = 1 s (1.5 Hz, 10 mm, ramped over 0.5 s). 1.5 Hz is just above the calibrated block's sway resonance on the plate (1.14-1.18 Hz from a single push; glued base 1.33 Hz): top sways ~4 cm and the block rocks ~13 deg without sliding. The milestone's 5 Hz is 4x above resonance on this softer material, so the block barely sways (7 mm).",
+  "jello": {
+    "size": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "cells": [
+      8,
+      8,
+      8
+    ],
+    "origin": [
+      -0.05,
+      0.012,
+      -0.05
+    ],
+    "density": 1050
+  },
+  "solver": "xpbd",
+  "xpbd": {
+    "edge_modulus": 9939.4,
+    "edge_viscosity": 12.1,
+    "substeps": 200,
+    "volume_compliance": 1e-06,
+    "volume": true
+  },
+  "ground": {
+    "y": 0.0,
+    "friction": 0.5
+  },
+  "plate": {
+    "size": [
+      0.25,
+      0.01,
+      0.25
+    ],
+    "center": [
+      0,
+      0.005,
+      0
+    ],
+    "friction": 0.3,
+    "shake": {
+      "axis": [
+        1,
+        0,
+        0
+      ],
+      "amplitude": 0.01,
+      "frequency": 1.5,
+      "start": 1.0,
+      "ramp": 0.5
+    }
+  },
+  "camera": {
+    "target": [
+      0.0,
+      0.05,
+      0.0
+    ],
+    "distance": 0.45
+  }
+}

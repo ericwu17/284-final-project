@@ -534,6 +534,31 @@ The proposal's calibration step: fit stiffness and damping to video of real jell
   - **The real jello's decay slows at small amplitude** (windowed fits 0.49 → 0.46 → 0.35 /s); linear viscosity can't model that. The fit targets the first 4.5 s.
   - **Consequence for the demos:** the milestone material (ks 150 N/m on 8³) is roughly 10× stiffer than real jello: an edge modulus of about 90–130 kPa, depending on how the two edge lengths are averaged. With the calibrated material, the 10 cm cube settles about 14% shorter (86–89 mm) and squashes to 69 mm on landing (89 mm before). The 5 Hz shake was chosen near the old material's response (C2-04) and needs re-picking.
 
+### Stage F1: Final render setup (calibrated material)
+
+- **Scenes** `scene/jello/final_{drop,shake}_{ms,xpbd}.json`: the I1 scenes (same block, camera, contacts and template) with the K1 material.
+  - Mass-spring: edge_modulus 9846.8 Pa, edge_viscosity 12.766 Pa s, 400 substeps.
+  - XPBD: 9939.4 Pa, 12.1 Pa s, 200 substeps (100 is unstable on the drop).
+  - kv 1e6 Pa (compliance 1e-6) as before.
+- **Shake re-picked:** 1.5 Hz, 10 mm (was 5 Hz, 10 mm).
+  - A single push gives the calibrated block's sway resonance on the plate: 1.14 Hz (mass-spring), 1.18 Hz (XPBD); 1.33 Hz with the base glued.
+  - Grid over 1–5 Hz × 10/20 mm, 4 s:
+
+    | Shake | Sway | Rocking | Slides? |
+    |---|---|---|---|
+    | 1.5 Hz, 10 mm (chosen) | 38–41 mm | 13–14° | no |
+    | 1.25 Hz, 10 mm | 56–61 mm | 22–26° | no |
+    | 5 Hz, 10 mm (milestone) | 7 mm | 15° | no |
+    | 1 Hz, 20 mm | — | XPBD tips over and slides off the plate | yes |
+
+    Both solvers agree within 8% at the chosen setting.
+- **Exported** (out/sim/final): all stable, 121 frames each. Max volume error 0.51 / 0.24 / 0.08 / 0.06% (drop MS / drop XPBD / shake MS / shake XPBD). The drop squashes to 69 mm on landing and settles at ~86–88 mm (I1: 89 and 99 mm).
+- **Render:** `scripts/render_final.sh [export|render|hero|encode|all]`.
+  - Same settings as I1: 960×540, 64 spp, `-l 4 -m 8`, backdrop template.
+  - Hero stills at 256 spp of the most deformed frame per sequence: drop frame 5, shake frame 74 (mass-spring).
+  - Split across laptops with `STRIDE=4 OFFSET=k`.
+  - Test frames: 36 s (drop f5) and 47 s (shake f74) per frame on one laptop, so about 7 h for all 484 frames, or ~2 h on four laptops.
+
 ---
 
 ## 4. Dependency graph

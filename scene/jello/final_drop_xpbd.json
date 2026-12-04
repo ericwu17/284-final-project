@@ -1,0 +1,33 @@
+{
+  "description": "Final render, drop, XPBD, calibrated to the real jello (Stage K1): edge_modulus 9939.4 Pa, edge_viscosity 12.1 Pa s (fitted on the cylinder, scene/jello/calib_xpbd.json), volume compliance 1e-6 1/Pa. 200 substeps (100 is unstable on this softer material: the drop inverts tets). Same block, camera and contacts as i1_drop_xpbd.json: 10 cm red jello block dropped 10 cm onto the floor (ground friction 0.5).",
+  "jello": {
+    "size": [
+      0.1,
+      0.1,
+      0.1
+    ],
+    "cells": [
+      8,
+      8,
+      8
+    ],
+    "origin": [
+      -0.05,
+      0.1,
+      -0.05
+    ],
+    "density": 1050
+  },
+  "solver": "xpbd",
+  "xpbd": {
+    "edge_modulus": 9939.4,
+    "edge_viscosity": 12.1,
+    "substeps": 200,
+    "volume_compliance": 1e-06,
+    "volume": true
+  },
+  "ground": {
+    "y": 0.0,
+    "friction": 0.5
+  }
+}
