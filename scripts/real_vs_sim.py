@@ -25,11 +25,16 @@ Stages (default: all):
            mass-spring and XPBD outlines drawn over it).
 
 Clip: 0.5 s before the push to 5.5 s after it (181 frames).
-Quality: preview = 480x540 renders at 16 spp (upscaled 2x in the video),
-         final   = 960x1080 at 64 spp.
+Quality: preview = 480x540 renders at 16 spp (upscaled 2x in the video), ~6 s a frame,
+         final   = 960x1080 at 64 spp, ~95 s a frame: ~4.7 h per solver on one laptop.
+Splitting across machines: on each, run export (deterministic) and copy
+out/real_vs_sim/camera.json over from this machine (the camera fit needs the
+tracking frames in out/calib/frames), then
+  scripts/real_vs_sim.py render --quality final --stride 4 --offset k      # k = 0..3
+copy the PNGs into out/real_vs_sim/render/final/<solver>/ on one machine, and compose there.
 
 Usage: scripts/real_vs_sim.py [all|export|camera|render|compose] [--quality preview|final]
-                              [--solvers ms xpbd] [--threads N]
+                              [--solvers ms xpbd] [--threads N] [--stride N --offset K]
 """
 import argparse
 import csv
@@ -307,7 +312,7 @@ def render_dir(quality, solver):
     return os.path.join(OUT, "render", quality, solver)
 
 
-def do_render(quality, solvers, threads):
+def do_render(quality, solvers, threads, stride=1, offset=0):
     t = timing()
     q = QUALITY[quality]
     cam = load_camera()
@@ -317,7 +322,8 @@ def do_render(quality, solvers, threads):
         print("rendering", s, quality, flush=True)
         subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "render_sequence.py"),
                         os.path.join(sim_dir(s), "frames"), render_dir(quality, s),
-                        "--start", str(t["k0"] - t["n_off"]), "--end", str(t["k1"] - t["n_off"]), "--",
+                        "--start", str(t["k0"] - t["n_off"]), "--end", str(t["k1"] - t["n_off"]),
+                        "--stride", str(stride), "--offset", str(offset), "--",
                         "-t", str(threads), "-s", str(q["spp"]), "-l", "4", "-m", "8",
                         "-r", str(q["w"]), str(q["h"]), "-c", cpath], check=True)
 
@@ -452,13 +458,15 @@ def main():
     ap.add_argument("--quality", default="preview", choices=list(QUALITY))
     ap.add_argument("--solvers", nargs="+", default=["ms", "xpbd"], choices=list(SOLVERS))
     ap.add_argument("--threads", type=int, default=10)
+    ap.add_argument("--stride", type=int, default=1, help="render every Nth frame (split across machines)")
+    ap.add_argument("--offset", type=int, default=0, help="first frame of this machine's share, 0..stride-1")
     a = ap.parse_args()
     if a.stage in ("all", "export"):
         do_export(a.solvers)
     if a.stage in ("all", "camera"):
         do_camera()
     if a.stage in ("all", "render"):
-        do_render(a.quality, a.solvers, a.threads)
+        do_render(a.quality, a.solvers, a.threads, a.stride, a.offset)
     if a.stage in ("all", "compose"):
         do_compose(a.quality, a.solvers)
 
