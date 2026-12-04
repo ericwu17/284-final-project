@@ -117,6 +117,12 @@ class Application : public Renderer {
     camera.load_settings(filename);
   }
 
+  // Writes the camera the render would use (after load() and resize()), in
+  // Camera::dump_settings's format: for drawing overlays that line up.
+  void dump_camera(std::string filename) {
+    camera.dump_settings(filename);
+  }
+
   enum Mode {
     EDIT_MODE,
     RENDER_MODE,

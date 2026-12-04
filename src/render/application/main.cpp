@@ -37,6 +37,8 @@ void usage(const char *binaryName) {
          "mode\n");
   printf(
       "  -r  <INT> <INT>  Width and height of output image (if windowless)\n");
+  printf("  -C  <FILENAME>   Write the camera (Camera::dump_settings) for the\n"
+         "                   given -r size and exit (renders too if -f is given)\n");
   printf("  -h               Print this help message\n");
   printf("\n");
 }
@@ -85,7 +87,7 @@ int main(int argc, char **argv) {
   int opt;
   bool write_to_file = false;
   size_t w = 0, h = 0, x = -1, y = 0, dx = 0, dy = 0;
-  string output_file_name, cam_settings = "";
+  string output_file_name, cam_settings = "", cam_dump_file = "";
   string sceneFilePath;
   if (argc == 1) { // no argument specifiers, launch GUI to get the settings
 #define SETTINGSFILE_PATH "settings.txt"
@@ -123,7 +125,7 @@ int main(int argc, char **argv) {
       config.pathtracer_accumulate_bounces = settings.pathtracer_accumulate_bounces;
     }
   } else {
-    while ((opt = getopt(argc, argv, "s:l:t:m:o:e:h:H:f:r:c:b:d:a:p:")) !=
+    while ((opt = getopt(argc, argv, "s:l:t:m:o:e:h:H:f:r:c:b:d:a:p:C:")) !=
            -1) { // for each option...
       switch (opt) {
       case 'f':
@@ -176,6 +178,9 @@ int main(int argc, char **argv) {
         config.pathtracer_max_tolerance = atof(argv[optind]);
         optind++;
         break;
+      case 'C':
+        cam_dump_file = string(optarg);
+        break;
       case 'H':
         config.pathtracer_direct_hemisphere_sample = true;
         optind--;
@@ -207,12 +212,13 @@ int main(int argc, char **argv) {
   }
 
   // create application
-  Application *app = new Application(config, !write_to_file);
+  Application *app = new Application(config, !(write_to_file || cam_dump_file != ""));
 
   msg("Rendering using " << config.pathtracer_num_threads << " threads");
 
   // write straight to file without opening a window if -f option provided
-  if (write_to_file) {
+  // (or just dump the camera with -C)
+  if (write_to_file || cam_dump_file != "") {
     app->init();
     app->load(sceneInfo);
     delete sceneInfo;
@@ -222,6 +228,11 @@ int main(int argc, char **argv) {
 
     if (cam_settings != "")
       app->load_camera(cam_settings);
+
+    if (cam_dump_file != "") {
+      app->dump_camera(cam_dump_file);
+      if (!write_to_file) return 0;
+    }
 
     app->render_to_file(output_file_name, x, y, dx, dy);
     return 0;
