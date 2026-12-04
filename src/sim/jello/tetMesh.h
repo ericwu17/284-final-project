@@ -44,11 +44,17 @@ std::vector<std::array<int, 3>> boundaryFaces(const std::vector<Vector3D> &pos,
 //
 // All indices refer to `rest` (and to any same-sized array of current
 // positions), so solvers can use them directly.
+//
+// buildCylinder makes a (possibly tapered) cylinder instead; see below. Code
+// that must work for both shapes uses topVerts / bottomVerts / frontEdge and
+// size / origin (the rest bounding box), not the grid indices.
 struct TetMesh {
-  // Grid the mesh was built from.
+  std::string shape = "box";  // "box" (buildGrid) or "cylinder" (buildCylinder)
+  // Grid the mesh was built from. For a cylinder: nx = nz = 2 * rings (cells
+  // across a diameter), ny = layers; only for display.
   int nx = 0, ny = 0, nz = 0;
-  Vector3D size;    // box side lengths (meters)
-  Vector3D origin;  // minimum corner of the box
+  Vector3D size;    // rest bounding-box side lengths (meters)
+  Vector3D origin;  // minimum corner of the rest bounding box
 
   std::vector<Vector3D> rest;                   // rest position of each vertex
   std::vector<std::array<int, 4>> tets;         // all positively oriented
@@ -56,8 +62,25 @@ struct TetMesh {
   std::vector<std::array<int, 2>> edges;        // unique, edge[0] < edge[1]
   std::vector<std::array<int, 3>> surfaceTris;  // boundary faces, counter-clockwise seen from outside
   std::vector<int> surfaceVerts;                // vertices used by surfaceTris, ascending
+  std::vector<int> topVerts;                    // vertices on the top face (max y) at rest
+  std::vector<int> bottomVerts;                 // vertices on the bottom face (min y) at rest
+  // Two top-face vertices whose rest direction is +x (b - a), for the yaw /
+  // tilt metric.
+  std::array<int, 2> frontEdge = {0, 0};
 
   void buildGrid(int nx, int ny, int nz, const Vector3D &size, const Vector3D &origin);
+
+  // A cylinder (or a frustum, if rBottom != rTop) standing on its base, axis
+  // along +y, base centered at baseCenter. Each horizontal layer is a disk of
+  // `rings` concentric rings (ring i has 6i vertices, like a hexagonal grid
+  // bent onto circles; triangles stay close to equilateral, with no slivers),
+  // and the radius varies linearly from rBottom to rTop over `layers` layers.
+  // Every triangular prism between two layers is split into 3 tets. The split
+  // is chosen from the global vertex order (each quad face's diagonal joins
+  // the top of its lower-index edge vertex to the bottom of the higher one),
+  // so neighboring prisms agree and the mesh is conforming.
+  void buildCylinder(int rings, int layers, double rBottom, double rTop, double height,
+                     const Vector3D &baseCenter);
 
   int numVerts() const { return (int)rest.size(); }
   int vertexId(int i, int j, int k) const { return i + (nx + 1) * (j + (ny + 1) * k); }
@@ -67,6 +90,17 @@ struct TetMesh {
   // Volume enclosed by surfaceTris at positions x, by the divergence theorem.
   // Equals volume(x) whenever the surface is closed and outward-wound.
   double surfaceVolume(const std::vector<Vector3D> &x) const;
+
+  // Rest volume attributed to each edge (same order as `edges`): every tet
+  // gives 1/6 of its volume to each of its 6 edges, so the shares sum to the
+  // total volume. A spring of stiffness E * share / L0^2 then stores
+  // 1/2 E (strain)^2 share, so the springs' energy density, and with it the
+  // material, does not depend on mesh resolution or shape ("edge_modulus").
+  std::vector<double> edgeVolumeShares() const;
+
+ private:
+  // Shared tail of the builders: rest volumes, edges, surface.
+  void finishBuild();
 };
 
 // Structural checks for a mesh built by TetMesh::buildGrid: counts, volumes,
@@ -81,6 +115,13 @@ struct MeshCheck {
   int eulerCharacteristic = 0;
 };
 MeshCheck checkGridMesh(const TetMesh &mesh);
+
+// The same checks for TetMesh::buildCylinder, with its own counts: tet
+// volumes sum to the exact volume of the polygonal frustum, the surface is a
+// closed outward-wound 2-manifold, and the surface vertices are exactly the
+// outer ring plus the top and bottom disks.
+MeshCheck checkCylinderMesh(const TetMesh &mesh, int rings, int layers, double rBottom,
+                            double rTop, double height);
 
 } // namespace Jello
 

@@ -497,6 +497,43 @@ Suggested at the milestone check-in: graph how each solver does or does not pres
   - At very few substeps, XPBD's leftover energy (~1e-5 E0) is a slow rigid spin from the Gauss–Seidel sweep, not deformation (the yaw artifact from X2).
   - In the drop, contact is inelastic for both solvers. XPBD settles the same way with edge damping 0.02 or 0, so its numerical damping outweighs the damping parameter. Undamped mass-spring loses energy only at impacts and is still jiggling at 2.5 s (E1-04).
 
+### Stage K1: Material calibration against real jello (Week 3–4)
+
+The proposal's calibration step: fit stiffness and damping to video of real jello.
+
+- **Reference:** `ref/real_jello.MOV` (1920×1080, 29.97 fps, handheld, 13.5 s). A Jell-O cup turned out onto a plate: 4 cm tall, mean radius 2.5 cm, tapered (top ≈ 0.83× the base). At t ≈ 2.9 s the plate is pushed sideways once. The base sticks to the plate, and the jello then sways freely.
+- **Built:**
+  - `scripts/track_real_jello.py`:
+    - Camera shake from phase correlation of the wall and cups strip.
+    - The jello's left and right silhouette edges per image row (R − G threshold, subpixel), and a center line per frame through them: base = plate motion, top − base = sway.
+    - Geometry from the top face's ellipse: camera elevation 13.7°, 45.8 px/cm at H = 4 cm.
+    - Fits a minimum-jerk step to the plate and a decaying cosine to the sway.
+  - **Tapered-cylinder mesh** (`TetMesh::buildCylinder`, scene `"shape": "cylinder"`): disks of concentric rings (ring i has 6i vertices), stacked in layers, each prism split into 3 tets. The split orders vertices by (ring, |m mod 2i − i|), not by index, so the mesh has the symmetry of an equilateral triangle about its axis (D3). Two dead ends before that:
+    - With index order, the mesh was stiffer in one direction, and an x push slowly turned into z sway.
+    - With a rotation-only symmetric order, the mesh was slightly chiral, and the sway turned into twisting.
+
+    The selftest (`jellosim --selftest`) checks counts, the exact polygonal-frustum volume, and that the surface is closed, outward and conforming.
+  - **`"attach_bottom": true`** (`SoftBody::pin`): the bottom face's vertices have inverse mass 0 and move rigidly with the first plate.
+  - **Plate `"shake": {"type": "step", ...}`:** a single minimum-jerk move by `amplitude` over `duration`.
+  - **`edge_modulus` / `edge_viscosity`** (Pa, Pa s) for both solvers. Each edge gets `k = E · w`, `c = η · w`, where w = (the edge's share of the tet volume) / L0². The springs' energy density, and with it the material, then doesn't depend on mesh resolution or shape, so values fitted on the cylinder carry over to the cube. Old scenes are unchanged (bit-identical metrics for the four `i1_*` scenes).
+  - `metrics.cpp` uses `topVerts` / `bottomVerts` / `frontEdge` instead of grid indices.
+  - `scripts/calibrate.py fit`: secant on the modulus for the frequency, then on the viscosity for the decay; same fit and window (4.5 s from 0.1 s after the plate stops) for video and sim. `scripts/calibrate.py compare`: overlay plot.
+  - Scenes `scene/jello/calib_{ms,xpbd}.json`: 5 rings × 8 layers (819 vertices, 3,600 tets, 82 g), kv 1e6 Pa; mass-spring 800 substeps, XPBD 400.
+- **Captures:** K1-01 tracking overlay, K1-02 real sway and fits, K1-03 all calibration runs, K1-04 calibrated sims vs the real jello.
+- **Findings:**
+
+  | | edge modulus | edge viscosity | frequency | decay | decay with zero viscosity |
+  |---|---|---|---|---|---|
+  | Real jello | | | 3.995 Hz | 0.483 /s (ζ = 0.019) | |
+  | Mass-spring, 800 substeps | 9847 Pa | 12.8 Pa s | 4.005 Hz | 0.486 /s | 0.011 /s |
+  | XPBD, 400 substeps | 9939 Pa | 12.1 Pa s | 4.004 Hz | 0.483 /s | 0.030 /s |
+
+  - The two solvers agree on the material within 1% (modulus) and 5% (viscosity). The phase stays matched for 5+ s (K1-04). The simulated first swings are about 15% smaller than the video's (8.2 vs 9.6 mm). Possible causes: the radius (the image suggests mean 2.63 cm at H = 4 cm), the extrapolated top in the video measure, or plate–jello slip.
+  - **Energy (E1 follow-up):** XPBD's numerical damping on the real material is 0.030 /s, matching backward Euler's h ω² / 2 = 0.026 /s at 4 Hz and 400 substeps. At the real jello's frequency it is only ~6% of the real decay, so XPBD needs explicit viscosity like mass-spring. This differs from E1-04, where the stiffer test material made numerical damping dominate.
+  - **XPBD convergence:** at 100 substeps XPBD inverts tets in the first frame on the cylinder (soft edges next to a stiff volume term, finer mesh), so the cylinder needs 400 substeps. On the 8³ cube with the calibrated material, the drop also fails at 100 substeps (bounding box > 2×) and is stable at 200.
+  - **The real jello's decay slows at small amplitude** (windowed fits 0.49 → 0.46 → 0.35 /s); linear viscosity can't model that. The fit targets the first 4.5 s.
+  - **Consequence for the demos:** the milestone material (ks 150 N/m on 8³) is roughly 10× stiffer than real jello: an edge modulus of about 90–130 kPa, depending on how the two edge lengths are averaged. With the calibrated material, the 10 cm cube settles about 14% shorter (86–89 mm) and squashes to 69 mm on landing (89 mm before). The 5 Hz shake was chosen near the old material's response (C2-04) and needs re-picking.
+
 ---
 
 ## 4. Dependency graph

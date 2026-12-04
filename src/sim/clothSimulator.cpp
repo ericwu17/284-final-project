@@ -1130,8 +1130,12 @@ void ClothSimulator::initGUI(Screen *screen) {
     const Jello::TetMesh &mesh = body->mesh();
     new Label(window, "Jello", "sans-bold");
     new Label(window, "solver: " + body->name());
-    new Label(window, "cells: " + std::to_string(mesh.nx) + " x " + std::to_string(mesh.ny) +
-                          " x " + std::to_string(mesh.nz));
+    if (mesh.shape == "cylinder")
+      new Label(window, "cylinder: " + std::to_string(mesh.nx / 2) + " rings x " +
+                            std::to_string(mesh.ny) + " layers");
+    else
+      new Label(window, "cells: " + std::to_string(mesh.nx) + " x " + std::to_string(mesh.ny) +
+                            " x " + std::to_string(mesh.nz));
     new Label(window, std::to_string(mesh.numVerts()) + " verts, " +
                           std::to_string(mesh.tets.size()) + " tets");
     char mass_text[64];

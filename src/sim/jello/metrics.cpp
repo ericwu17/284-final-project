@@ -78,24 +78,19 @@ FrameMetrics measureFrame(const SoftBody &body, int frame, double t, double step
   for (int a = 0; a < 3; a++) m.bboxRatio = std::max(m.bboxRatio, (hi[a] - lo[a]) / mesh.size[a]);
   if (m.hasNaN) m.bboxRatio = NAN;
 
-  // Top face (grid index j == ny) and bottom face (j == 0), tracked by rest index.
+  // Top and bottom faces, tracked by rest index (plain vertex means).
   Vector3D top(0, 0, 0), bottom(0, 0, 0);
-  for (int k = 0; k <= mesh.nz; k++) {
-    for (int i = 0; i <= mesh.nx; i++) {
-      top += x[mesh.vertexId(i, mesh.ny, k)];
-      bottom += x[mesh.vertexId(i, 0, k)];
-    }
-  }
-  const double faceVerts = (mesh.nx + 1) * (mesh.nz + 1);
-  top /= faceVerts;
-  bottom /= faceVerts;
+  for (int i : mesh.topVerts) top += x[i];
+  for (int i : mesh.bottomVerts) bottom += x[i];
+  top /= (double)mesh.topVerts.size();
+  bottom /= (double)mesh.bottomVerts.size();
   m.topY = top.y;
   m.topX = top.x;
   m.topZ = top.z;
   m.bottomX = bottom.x;
   m.bottomZ = bottom.z;
 
-  Vector3D u = x[mesh.vertexId(mesh.nx, mesh.ny, mesh.nz)] - x[mesh.vertexId(0, mesh.ny, mesh.nz)];
+  Vector3D u = x[mesh.frontEdge[1]] - x[mesh.frontEdge[0]];
   m.yawDeg = atan2(-u.z, u.x) * 180 / M_PI;
   m.tiltDeg = asin(u.y / u.norm()) * 180 / M_PI;
 

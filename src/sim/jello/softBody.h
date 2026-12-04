@@ -60,6 +60,14 @@ class SoftBody {
   double density() const { return density_; }
   double totalMass() const;
 
+  // Makes these vertices kinematic instead of simulated (invMass 0, mass kept
+  // for the metrics): every substep they are put at their rest position plus
+  // the displacement of the first KinematicPlate in ctx.colliders, moving
+  // with its velocity (or held at rest if there is no plate). Glues the
+  // jello's base to the plate, as in the calibration video.
+  void pin(const std::vector<int> &ids);
+  const std::vector<int> &pinned() const { return pinnedIds; }
+
   std::vector<Vector3D> x;       // positions
   std::vector<Vector3D> v;       // velocities
   std::vector<double> mass;      // lumped: each tet gives density * V / 4 to each vertex
@@ -71,8 +79,14 @@ class SoftBody {
   Vector3D initialScale = Vector3D(1, 1, 1);
 
  protected:
+  // Moves the pinned vertices to where the plate holds them at time t, and
+  // sets their velocity too if v is given. Solvers call it after their
+  // position update and again after contacts, so nothing else moves them.
+  void applyPins(const SimContext &ctx, double t, std::vector<Vector3D> *v);
+
   TetMesh mesh_;
   double density_;
+  std::vector<int> pinnedIds;
 };
 
 // Placeholder solver: holds the rest pose. Used to check the viewer and the

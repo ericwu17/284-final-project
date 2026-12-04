@@ -48,12 +48,20 @@ class GroundPlane : public Collider {
 // where r ramps linearly from 0 to 1 over `ramp` seconds. With the ramp the
 // velocity starts at 0 instead of jumping to 2 pi f A, so the block is not
 // hit by an impulse when shaking begins.
+//
+// type "step" instead moves the plate once, by A, and leaves it there (the
+// calibration video: a plate pushed sideways once):
+//   c(t) = c0 + A s(tau / duration) axis,  s(u) = 10u^3 - 15u^4 + 6u^5,
+// the minimum-jerk profile (s clamped to [0, 1]); velocity and acceleration
+// are 0 at both ends. frequency and ramp are unused.
 struct PlateShake {
+  std::string type = "sine";          // "sine" or "step"
   Vector3D axis = Vector3D(1, 0, 0);  // unit direction of motion
   double amplitude = 0;               // A (m); 0 = a static plate
   double frequency = 3;               // f (Hz)
   double start = 1;                   // seconds
   double ramp = 0.5;                  // seconds to reach full amplitude (0 = none)
+  double duration = 0.2;              // "step": seconds from start to rest at A
 };
 
 class KinematicPlate : public Collider {

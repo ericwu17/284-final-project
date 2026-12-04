@@ -84,7 +84,8 @@ bool JelloScene::load(const std::string &path, std::string *error,
 
     if (has(j, "jello")) {
       const json &b = j["jello"];
-      checkKeys(b, "jello", {"size", "cells", "origin", "density", "velocity", "initial_scale"});
+      checkKeys(b, "jello", {"size", "cells", "origin", "density", "velocity", "initial_scale", "shape",
+                             "radius", "height", "rings", "layers", "base_center", "attach_bottom"});
       velocity = readVec3(b, "velocity", velocity);
       initialScale = readVec3(b, "initial_scale", initialScale);
       if (initialScale.x <= 0 || initialScale.y <= 0 || initialScale.z <= 0)
@@ -100,6 +101,28 @@ bool JelloScene::load(const std::string &path, std::string *error,
       if (cells[0] < 1 || cells[1] < 1 || cells[2] < 1) throw std::runtime_error("\"cells\" must be >= 1");
       if (size.x <= 0 || size.y <= 0 || size.z <= 0) throw std::runtime_error("\"size\" must be > 0");
       if (density <= 0) throw std::runtime_error("\"density\" must be > 0");
+      if (has(b, "shape")) shape = b["shape"].get<std::string>();
+      if (shape != "box" && shape != "cylinder")
+        throw std::runtime_error("\"shape\" must be \"box\" or \"cylinder\"");
+      if (has(b, "radius")) {
+        const json &r = b["radius"];
+        if (r.is_number()) {
+          radiusBottom = radiusTop = r.get<double>();
+        } else if (r.is_array() && r.size() == 2) {
+          radiusBottom = r[0].get<double>();
+          radiusTop = r[1].get<double>();
+        } else {
+          throw std::runtime_error("\"radius\" must be a number or [bottom, top]");
+        }
+      }
+      height = readNumber(b, "height", height);
+      rings = (int)readNumber(b, "rings", rings);
+      layers = (int)readNumber(b, "layers", layers);
+      baseCenter = readVec3(b, "base_center", baseCenter);
+      attachBottom = readBool(b, "attach_bottom", attachBottom);
+      if (radiusBottom <= 0 || radiusTop <= 0 || height <= 0)
+        throw std::runtime_error("cylinder \"radius\" and \"height\" must be > 0");
+      if (rings < 1 || layers < 1) throw std::runtime_error("\"rings\" and \"layers\" must be >= 1");
     }
 
     if (has(j, "solver")) solver = j["solver"].get<std::string>();
@@ -107,23 +130,32 @@ bool JelloScene::load(const std::string &path, std::string *error,
 
     if (has(j, "mass_spring")) {
       const json &m = j["mass_spring"];
-      checkKeys(m, "mass_spring", {"ks", "kd", "substeps", "kv", "volume"});
+      checkKeys(m, "mass_spring", {"ks", "kd", "substeps", "kv", "volume", "edge_modulus", "edge_viscosity"});
       massSpring.ks = readNumber(m, "ks", massSpring.ks);
       massSpring.kd = readNumber(m, "kd", massSpring.kd);
       massSpring.substeps = (int)readNumber(m, "substeps", massSpring.substeps);
       massSpring.kv = readNumber(m, "kv", massSpring.kv);
       massSpring.volume = readBool(m, "volume", massSpring.volume);
+      massSpring.edgeModulus = readNumber(m, "edge_modulus", massSpring.edgeModulus);
+      massSpring.edgeViscosity = readNumber(m, "edge_viscosity", massSpring.edgeViscosity);
+      if (massSpring.edgeModulus < 0 || massSpring.edgeViscosity < 0)
+        throw std::runtime_error("\"edge_modulus\" and \"edge_viscosity\" must be >= 0");
       if (massSpring.substeps < 1) throw std::runtime_error("\"substeps\" must be >= 1");
     }
 
     if (has(j, "xpbd")) {
       const json &x = j["xpbd"];
-      checkKeys(x, "xpbd", {"edge_compliance", "edge_damping", "substeps", "volume_compliance", "volume"});
+      checkKeys(x, "xpbd", {"edge_compliance", "edge_damping", "substeps", "volume_compliance", "volume",
+                            "edge_modulus", "edge_viscosity"});
       xpbd.edgeCompliance = readNumber(x, "edge_compliance", xpbd.edgeCompliance);
       xpbd.edgeDamping = readNumber(x, "edge_damping", xpbd.edgeDamping);
       xpbd.substeps = (int)readNumber(x, "substeps", xpbd.substeps);
       xpbd.volumeCompliance = readNumber(x, "volume_compliance", xpbd.volumeCompliance);
       xpbd.volume = readBool(x, "volume", xpbd.volume);
+      xpbd.edgeModulus = readNumber(x, "edge_modulus", xpbd.edgeModulus);
+      xpbd.edgeViscosity = readNumber(x, "edge_viscosity", xpbd.edgeViscosity);
+      if (xpbd.edgeModulus < 0 || xpbd.edgeViscosity < 0)
+        throw std::runtime_error("\"edge_modulus\" and \"edge_viscosity\" must be >= 0");
       if (xpbd.volumeCompliance < 0) throw std::runtime_error("\"volume_compliance\" must be >= 0");
       if (xpbd.substeps < 1) throw std::runtime_error("\"substeps\" must be >= 1");
       if (xpbd.edgeCompliance < 0) throw std::runtime_error("\"edge_compliance\" must be >= 0");
@@ -154,7 +186,10 @@ bool JelloScene::load(const std::string &path, std::string *error,
       if (plateFriction < 0) throw std::runtime_error("plate \"friction\" must be >= 0");
       if (has(pl, "shake")) {
         const json &sh = pl["shake"];
-        checkKeys(sh, "plate.shake", {"axis", "amplitude", "frequency", "start", "ramp"});
+        checkKeys(sh, "plate.shake", {"type", "axis", "amplitude", "frequency", "start", "ramp", "duration"});
+        if (has(sh, "type")) plateShake.type = sh["type"].get<std::string>();
+        if (plateShake.type != "sine" && plateShake.type != "step")
+          throw std::runtime_error("shake \"type\" must be \"sine\" or \"step\"");
         plateShake.axis = readVec3(sh, "axis", plateShake.axis);
         if (plateShake.axis.norm() == 0) throw std::runtime_error("shake \"axis\" must be nonzero");
         plateShake.axis.normalize();
@@ -163,6 +198,8 @@ bool JelloScene::load(const std::string &path, std::string *error,
         plateShake.start = readNumber(sh, "start", plateShake.start);
         plateShake.ramp = readNumber(sh, "ramp", plateShake.ramp);
         if (plateShake.ramp < 0) throw std::runtime_error("shake \"ramp\" must be >= 0");
+        plateShake.duration = readNumber(sh, "duration", plateShake.duration);
+        if (plateShake.duration <= 0) throw std::runtime_error("shake \"duration\" must be > 0");
       }
     }
 
@@ -184,7 +221,8 @@ bool JelloScene::load(const std::string &path, std::string *error,
 
 TetMesh JelloScene::buildMesh() const {
   TetMesh mesh;
-  mesh.buildGrid(cells[0], cells[1], cells[2], size, origin);
+  if (shape == "cylinder") mesh.buildCylinder(rings, layers, radiusBottom, radiusTop, height, baseCenter);
+  else mesh.buildGrid(cells[0], cells[1], cells[2], size, origin);
   return mesh;
 }
 
@@ -197,6 +235,7 @@ std::unique_ptr<SoftBody> JelloScene::buildBody(std::string *error) const {
     *error = "unknown solver \"" + solver + "\" (available: static, mass_spring, xpbd)";
     return nullptr;
   }
+  if (attachBottom) body->pin(body->mesh().bottomVerts);
   if (solver != "static") {
     body->initialVelocity = velocity;
     body->initialScale = initialScale;
@@ -216,27 +255,41 @@ std::vector<std::unique_ptr<Collider>> JelloScene::buildColliders() const {
 std::string JelloScene::toJson() const {
   auto vec = [](const Vector3D &v) { return json::array({v.x, v.y, v.z}); };
   json j;
-  j["jello"] = {{"size", vec(size)},
-                {"cells", json::array({cells[0], cells[1], cells[2]})},
-                {"origin", vec(origin)},
-                {"density", density},
-                {"velocity", vec(velocity)},
-                {"initial_scale", vec(initialScale)}};
+  if (shape == "cylinder") {
+    j["jello"] = {{"shape", shape},
+                  {"radius", json::array({radiusBottom, radiusTop})},
+                  {"height", height},
+                  {"rings", rings},
+                  {"layers", layers},
+                  {"base_center", vec(baseCenter)}};
+  } else {
+    j["jello"] = {{"shape", shape},
+                  {"size", vec(size)},
+                  {"cells", json::array({cells[0], cells[1], cells[2]})},
+                  {"origin", vec(origin)}};
+  }
+  j["jello"]["density"] = density;
+  j["jello"]["velocity"] = vec(velocity);
+  j["jello"]["initial_scale"] = vec(initialScale);
+  j["jello"]["attach_bottom"] = attachBottom;
   j["solver"] = solver;
   j["mass_spring"] = {{"ks", massSpring.ks}, {"kd", massSpring.kd},
                       {"substeps", massSpring.substeps}, {"kv", massSpring.kv},
-                      {"volume", massSpring.volume}};
+                      {"volume", massSpring.volume}, {"edge_modulus", massSpring.edgeModulus},
+                      {"edge_viscosity", massSpring.edgeViscosity}};
   j["xpbd"] = {{"edge_compliance", xpbd.edgeCompliance}, {"edge_damping", xpbd.edgeDamping},
                {"substeps", xpbd.substeps}, {"volume_compliance", xpbd.volumeCompliance},
-               {"volume", xpbd.volume}};
+               {"volume", xpbd.volume}, {"edge_modulus", xpbd.edgeModulus},
+               {"edge_viscosity", xpbd.edgeViscosity}};
   j["gravity"] = vec(gravity);
   if (hasGround) j["ground"] = {{"y", groundY}, {"friction", groundFriction}};
   else j["ground"] = nullptr;
   if (hasPlate) {
     j["plate"] = {{"size", vec(plateSize)}, {"center", vec(plateCenter)}, {"friction", plateFriction},
-                  {"shake", {{"axis", vec(plateShake.axis)}, {"amplitude", plateShake.amplitude},
-                             {"frequency", plateShake.frequency}, {"start", plateShake.start},
-                             {"ramp", plateShake.ramp}}}};
+                  {"shake", {{"type", plateShake.type}, {"axis", vec(plateShake.axis)},
+                             {"amplitude", plateShake.amplitude}, {"frequency", plateShake.frequency},
+                             {"start", plateShake.start}, {"ramp", plateShake.ramp},
+                             {"duration", plateShake.duration}}}};
   }
   if (hasCameraTarget || cameraDistance > 0) {
     json cam = json::object();

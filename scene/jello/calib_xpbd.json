@@ -1,0 +1,12 @@
+{
+  "description": "Calibration against the real jello video (ref/real_jello.MOV), XPBD. A Jell-O cup turned out onto a plate: a frustum 4 cm tall, radius 2.73 cm at the base and 2.27 cm at the top (mean 2.5 cm, taper measured in the video), base glued to the plate. The plate is pushed sideways once, 1.694 cm in 0.265 s (minimum-jerk fit to the tracked plate, 0.12 mm rms), at t = 1 s; the jello then sways freely. Springs are per-volume (edge_modulus), so the fitted modulus carries over to other meshes. 400 substeps: at 100, one Gauss-Seidel pass per substep cannot hold this soft, nearly incompressible material on this finer mesh (tets invert in the first frame; stable with a 10x softer volume term or 400 substeps). edge_modulus and edge_viscosity are the values scripts/calibrate.py fits to the video's sway frequency and decay.",
+  "jello": { "shape": "cylinder", "radius": [0.0273, 0.0227], "height": 0.04, "rings": 5, "layers": 8,
+             "base_center": [0, 0.01, 0], "density": 1050, "attach_bottom": true },
+  "solver": "xpbd",
+  "xpbd": { "edge_modulus": 6000, "edge_viscosity": 0, "substeps": 400, "volume_compliance": 1e-6, "volume": true },
+  "gravity": [0, -9.8, 0],
+  "ground": { "y": 0.0, "friction": 0.5 },
+  "plate": { "size": [0.25, 0.01, 0.25], "center": [0, 0.005, 0], "friction": 0.5,
+             "shake": { "type": "step", "axis": [1, 0, 0], "amplitude": 0.01694, "start": 1.0, "duration": 0.265 } },
+  "camera": { "target": [0, 0.03, 0], "distance": 0.25 }
+}

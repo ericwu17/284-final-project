@@ -15,6 +15,13 @@ struct MassSpringParams {
   // "volume": true.
   double kv = 1e5;
   bool volume = false;
+  // Mesh-independent springs. When edgeModulus > 0 it replaces ks and kd:
+  // each edge gets k_e = edgeModulus * w_e and c_e = edgeViscosity * w_e,
+  // w_e = (rest volume share of the edge) / L0^2 (TetMesh::edgeVolumeShares).
+  // The same modulus then gives the same material on any mesh, so a value
+  // calibrated on the cylinder carries over to the cube.
+  double edgeModulus = 0;    // Pa
+  double edgeViscosity = 0;  // Pa s
 };
 
 // Mass-spring soft body: one spring per tet edge (cell edges and face
@@ -37,7 +44,12 @@ class MassSpringBody : public SoftBody {
  private:
   void substep(double h, double t, const SimContext &ctx);
 
+  // Stiffness and damping of edge e (edgeModulus mode or the uniform ks, kd).
+  double springK(size_t e) const { return p.edgeModulus > 0 ? p.edgeModulus * edgeWeight[e] : p.ks; }
+  double springC(size_t e) const { return p.edgeModulus > 0 ? p.edgeViscosity * edgeWeight[e] : p.kd; }
+
   std::vector<double> restLength;  // one per mesh edge
+  std::vector<double> edgeWeight;  // w_e = volume share / L0^2 (m), one per mesh edge
   std::vector<Vector3D> force;     // scratch, one per vertex
 };
 

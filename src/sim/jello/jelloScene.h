@@ -31,6 +31,16 @@ namespace Jello {
 //                            "start": 1.0, "ramp": 0.5 } },
 //     "camera": { "target": [0.1, 0.05, 0], "distance": 0.6 }
 //   }
+// Cylinder / frustum instead of a box (calibration against the real jello):
+//   "jello": { "shape": "cylinder", "radius": [0.0275, 0.023], "height": 0.04,
+//              "rings": 5, "layers": 8, "base_center": [0, 0.01, 0],
+//              "attach_bottom": true, ... }
+// "attach_bottom" glues the bottom face to the plate (or holds it still).
+// "edge_modulus" / "edge_viscosity" (Pa, Pa s) in "mass_spring" or "xpbd"
+// replace ks, kd / edge_compliance, edge_damping with per-edge values scaled
+// by each edge's volume share, so the material does not depend on the mesh.
+// "shake": { "type": "step", "amplitude": A, "start": t0, "duration": T }
+// moves the plate once by A along axis (minimum-jerk) instead of shaking it.
 // "initial_scale" starts the block deformed: the rest pose scaled per axis
 // about its center (energy tests release a squashed block in zero gravity).
 // "ground": null removes the ground.
@@ -47,6 +57,16 @@ struct JelloScene {
   double density = 1050;                          // kg/m^3
   Vector3D velocity = Vector3D(0, 0, 0);          // initial velocity of every vertex (m/s)
   Vector3D initialScale = Vector3D(1, 1, 1);      // initial per-axis scale about the center
+  // "shape": "cylinder" uses these instead of size / cells / origin
+  // (TetMesh::buildCylinder): "radius": r or [bottom, top], "height",
+  // "rings", "layers", "base_center" (center of the bottom face).
+  std::string shape = "box";
+  double radiusBottom = 0.025, radiusTop = 0.025, height = 0.04;
+  int rings = 5, layers = 8;
+  Vector3D baseCenter = Vector3D(0, 0, 0);
+  // Glue the bottom face to the plate (SoftBody::pin): it moves rigidly with
+  // the plate instead of resting on it with friction.
+  bool attachBottom = false;
 
   std::string solver = "static";  // "static", "mass_spring", or "xpbd"
   MassSpringParams massSpring;

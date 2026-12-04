@@ -19,6 +19,12 @@ struct XPBDParams {
   // default so scenes from before Stage X2 keep their behavior.
   double volumeCompliance = 1e-5;
   bool volume = false;
+  // Mesh-independent edges, as MassSpringParams::edgeModulus: when > 0, edge
+  // e gets compliance 1 / (edgeModulus * w_e) and damping edgeViscosity * w_e,
+  // replacing edgeCompliance and edgeDamping. Same energy as the mass-spring
+  // springs at the same modulus.
+  double edgeModulus = 0;    // Pa
+  double edgeViscosity = 0;  // Pa s
 };
 
 // XPBD soft body (Macklin, Mueller, Chentanez 2016) in the "small steps" form
@@ -52,7 +58,14 @@ class XPBDBody : public SoftBody {
   void solveEdges(double h);
   void solveVolumes(double h);
 
+  // Compliance (m/N) and damping (N s/m) of edge e.
+  double edgeAlpha(size_t e) const {
+    return p.edgeModulus > 0 ? 1.0 / (p.edgeModulus * edgeWeight[e]) : p.edgeCompliance;
+  }
+  double edgeBeta(size_t e) const { return p.edgeModulus > 0 ? p.edgeViscosity * edgeWeight[e] : p.edgeDamping; }
+
   std::vector<double> restLength;  // one per mesh edge
+  std::vector<double> edgeWeight;  // w_e = volume share / L0^2 (m), one per mesh edge
   std::vector<Vector3D> prev;      // positions at the start of the substep
   bool forwardSweep = false;       // flips every substep
 };

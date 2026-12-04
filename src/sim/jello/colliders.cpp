@@ -20,6 +20,11 @@ Vector3D applyFriction(const Vector3D &vt, double amount) {
 Vector3D KinematicPlate::centerAt(double t) const {
   double tau = t - shake.start;
   if (shake.amplitude == 0 || tau <= 0) return center0;
+  if (shake.type == "step") {
+    double u = std::min(1.0, tau / shake.duration);
+    double s = u * u * u * (10 - 15 * u + 6 * u * u);
+    return center0 + shake.amplitude * s * shake.axis;
+  }
   double r = shake.ramp > 0 ? std::min(1.0, tau / shake.ramp) : 1.0;
   return center0 + shake.amplitude * r * std::sin(2 * M_PI * shake.frequency * tau) * shake.axis;
 }
@@ -27,6 +32,12 @@ Vector3D KinematicPlate::centerAt(double t) const {
 Vector3D KinematicPlate::velocityAt(double t) const {
   double tau = t - shake.start;
   if (shake.amplitude == 0 || tau <= 0) return Vector3D(0, 0, 0);
+  if (shake.type == "step") {
+    if (tau >= shake.duration) return Vector3D(0, 0, 0);
+    double u = tau / shake.duration;
+    double ds = 30 * u * u * (1 - u) * (1 - u) / shake.duration;  // d/dt of s(tau / duration)
+    return shake.amplitude * ds * shake.axis;
+  }
   const double w = 2 * M_PI * shake.frequency;
   double r = 1, dr = 0;
   if (shake.ramp > 0 && tau < shake.ramp) {

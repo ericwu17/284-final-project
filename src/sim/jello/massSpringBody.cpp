@@ -8,16 +8,20 @@ MassSpringBody::MassSpringBody(const TetMesh &mesh, double density, const MassSp
     : SoftBody(mesh, density), p(params) {
   restLength.reserve(mesh_.edges.size());
   for (const auto &e : mesh_.edges) restLength.push_back((mesh_.rest[e[1]] - mesh_.rest[e[0]]).norm());
+  std::vector<double> share = mesh_.edgeVolumeShares();
+  for (size_t e = 0; e < share.size(); e++) edgeWeight.push_back(share[e] / (restLength[e] * restLength[e]));
   force.resize(mesh_.numVerts());
 }
 
 std::vector<SolverParam> MassSpringBody::params() {
-  std::vector<SolverParam> out(5);
+  std::vector<SolverParam> out(7);
   out[0].name = "ks";       out[0].units = "N/m";   out[0].value = &p.ks;
   out[1].name = "kd";       out[1].units = "N s/m"; out[1].value = &p.kd;
   out[2].name = "substeps"; out[2].intValue = &p.substeps; out[2].minValue = 1;
   out[3].name = "volume";   out[3].boolValue = &p.volume;
   out[4].name = "kv";       out[4].units = "Pa";    out[4].value = &p.kv;
+  out[5].name = "edge modulus (0: ks)"; out[5].units = "Pa"; out[5].value = &p.edgeModulus;
+  out[6].name = "edge viscosity"; out[6].units = "Pa s"; out[6].value = &p.edgeViscosity;
   return out;
 }
 
@@ -27,7 +31,7 @@ ElasticEnergy MassSpringBody::elasticEnergy() const {
   ElasticEnergy e;
   for (size_t k = 0; k < mesh_.edges.size(); k++) {
     double stretch = (x[mesh_.edges[k][1]] - x[mesh_.edges[k][0]]).norm() - restLength[k];
-    e.edges += 0.5 * p.ks * stretch * stretch;
+    e.edges += 0.5 * springK(k) * stretch * stretch;
   }
   if (p.volume && p.kv > 0) {
     for (size_t t = 0; t < mesh_.tets.size(); t++) {
@@ -60,7 +64,7 @@ void MassSpringBody::substep(double h, double t, const SimContext &ctx) {
     double len = d.norm();
     if (len <= 0) continue;
     Vector3D dir = d / len;
-    double magnitude = p.ks * (len - restLength[e]) + p.kd * dot(v[b] - v[a], dir);
+    double magnitude = springK(e) * (len - restLength[e]) + springC(e) * dot(v[b] - v[a], dir);
     Vector3D f = magnitude * dir;
     force[a] += f;
     force[b] -= f;
@@ -88,6 +92,7 @@ void MassSpringBody::substep(double h, double t, const SimContext &ctx) {
   }
 
   resolveContactsVelocityLevel(x, v, ctx.colliders, t + h);
+  applyPins(ctx, t + h, &v);
 }
 
 } // namespace Jello

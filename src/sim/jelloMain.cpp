@@ -91,8 +91,47 @@ int selftest() {
   printf("theorem); every directed surface edge appears once with its reverse\n");
   printf("(closed, consistently wound 2-manifold); Euler characteristic is 2; and\n");
   printf("every surface normal points out of the box.\n");
-  printf("\n%s: %zu of %zu meshes passed\n", failed ? "FAILED" : "OK", cases.size() - failed,
-         cases.size());
+  // Cylinders / frustums (TetMesh::buildCylinder): the calibration jello is a
+  // 4 cm tall frustum, radius 2.75 cm at the base and 2.3 cm at the top.
+  struct CylCase { int rings, layers; double rBottom, rTop; };
+  const std::vector<CylCase> cylCases = {{1, 1, 0.025, 0.025}, {2, 3, 0.0275, 0.023},
+                                         {5, 8, 0.0275, 0.023}, {8, 12, 0.0275, 0.023},
+                                         {4, 4, 0.02, 0.03}};
+  printf("\nCylinders (rings x layers, prisms split into 3 tets):\n\n");
+  printf("%-9s %7s %7s %7s %9s %9s %7s %9s %9s %8s  %s\n", "rings/lay", "verts", "tets", "edges",
+         "surf-tri", "surf-vert", "V-E+F", "vol err", "surf err", "ms", "result");
+  printf("%s\n", std::string(104, '-').c_str());
+  for (const CylCase &c : cylCases) {
+    TetMesh mesh;
+    auto t0 = std::chrono::steady_clock::now();
+    mesh.buildCylinder(c.rings, c.layers, c.rBottom, c.rTop, 0.04, Vector3D(0, 0.01, 0));
+    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    MeshCheck check = checkCylinderMesh(mesh, c.rings, c.layers, c.rBottom, c.rTop, 0.04);
+    char name[32];
+    snprintf(name, sizeof(name), "%dx%d", c.rings, c.layers);
+    printf("%-9s %7d %7zu %7zu %9zu %9zu %7d %9.1e %9.1e %8.2f  %s\n", name, mesh.numVerts(),
+           mesh.tets.size(), mesh.edges.size(), mesh.surfaceTris.size(), mesh.surfaceVerts.size(),
+           check.eulerCharacteristic, check.volumeRelError, check.surfaceVolumeRelError, ms,
+           check.failures.empty() ? "PASS" : "FAIL");
+    for (const std::string &f : check.failures) printf("          ! %s\n", f.c_str());
+    if (!check.failures.empty()) failed++;
+  }
+
+  // Edge volume shares (used by "edge_modulus") must sum to the total volume.
+  for (int shapeCase = 0; shapeCase < 2; shapeCase++) {
+    TetMesh mesh;
+    if (shapeCase == 0) mesh.buildGrid(8, 8, 8, size, origin);
+    else mesh.buildCylinder(5, 8, 0.0275, 0.023, 0.04, Vector3D(0, 0, 0));
+    double sum = 0;
+    for (double s : mesh.edgeVolumeShares()) sum += s;
+    double err = std::abs(sum - mesh.volume(mesh.rest)) / mesh.volume(mesh.rest);
+    printf("%s edge volume shares sum to the volume: rel. error %.1e  %s\n",
+           shapeCase == 0 ? "8^3 box:" : "5x8 cylinder:", err, err < 1e-12 ? "PASS" : "FAIL");
+    if (err >= 1e-12) failed++;
+  }
+
+  const size_t total = cases.size() + cylCases.size() + 2;
+  printf("\n%s: %zu of %zu meshes passed\n", failed ? "FAILED" : "OK", total - failed, total);
 
   // Volume gradients vs central finite differences on random (non-degenerate) tets.
   std::srand(1234);

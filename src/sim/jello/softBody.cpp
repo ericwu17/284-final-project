@@ -28,6 +28,29 @@ void SoftBody::reset() {
   v.assign(mesh_.numVerts(), initialVelocity);
 }
 
+void SoftBody::pin(const std::vector<int> &ids) {
+  for (int i : ids) {
+    pinnedIds.push_back(i);
+    invMass[i] = 0;
+  }
+}
+
+void SoftBody::applyPins(const SimContext &ctx, double t, std::vector<Vector3D> *vel) {
+  if (pinnedIds.empty()) return;
+  Vector3D offset(0, 0, 0), u(0, 0, 0);
+  for (const Collider *c : ctx.colliders) {
+    if (const auto *plate = dynamic_cast<const KinematicPlate *>(c)) {
+      offset = plate->centerAt(t) - plate->center0;
+      u = plate->velocityAt(t);
+      break;
+    }
+  }
+  for (int i : pinnedIds) {
+    x[i] = mesh_.rest[i] + offset;
+    if (vel) (*vel)[i] = u;
+  }
+}
+
 double SoftBody::kineticEnergy() const {
   double e = 0;
   for (size_t i = 0; i < v.size(); i++) e += 0.5 * mass[i] * v[i].norm2();
