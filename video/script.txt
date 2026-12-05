@@ -1,0 +1,162 @@
+SIMULATING AND PATH-TRACING TRANSLUCENT JELLO -- FINAL VIDEO SCRIPT
+CS 184/284A final project. Target length: 1:55 (limit 1-2 min, so keep the pace up). Every member speaks.
+
+Speakers: A, B, C, D. Replace with names (Eric, Wenxuan, Arthur, Alex) once we
+decide who presents each part. A opens and closes; B, C and D take one
+technical segment each.
+
+At a relaxed ~150 words per minute, each segment's lines fill its time slot.
+Read them aloud with a timer once before recording. If a segment runs long,
+cut the sentences marked (optional) first.
+
+Visuals are in video/<segment folder>/. "PREVIEW" means a 16 spp preview
+render: swap it for the 64 spp version if the final renders (plan item R-a/R-d)
+finish in time. The voice-over works either way.
+
+
+==============================================================================
+[0:00 - 0:15]  1. HOOK                                            Speaker: TBD
+==============================================================================
+
+VISUALS (1_hook/)
+  0:00-0:02  real_jello_raw.MOV: the real cup alone, trimmed to the push
+             (the push starts about 2.9 s into the clip). Hold 1-2 s, then hard cut to:
+  0:02-0:15  real_vs_ms.mp4 (PREVIEW, 6 s): real video left, our mass-spring
+             jello right. Play it once at full speed, then the start of
+             real_vs_ms_quarter_speed.mp4 for the remaining time.
+  Backup still: K2-01_real-vs-sim-filmstrip_preview.png (real, sim, outline).
+  On-screen title: "Simulating and Path-Tracing Translucent Jello" + 4 names.
+
+VOICE-OVER (~38 words)
+  On the left is a real Jell-O cup, right after we pushed its plate.
+  On the right is ours: simulated, path traced, and tuned to match this
+  exact video. We're [A], [B], [C] and [D], and here's how we built it.
+
+
+==============================================================================
+[0:15 - 0:40]  2. SIMULATION                                      Speaker: TBD
+==============================================================================
+
+VISUALS (2_simulation/)
+  0:15-0:20  P2-03_cutaway-interior-tets.png (slow zoom in), or
+             P1-02_tet-decomposition.png / P2-01_tet-wireframe-4x4x4.png.
+  0:20-0:25  M1-02_drop-wireframe.mp4: the spring network squashing on impact.
+  0:25-0:32  X2-01_10-substeps-volume-off-on.mp4 (left: volume off, the block
+             collapses; right: volume on). M2-01_soft-springs-volume-off-on.mp4
+             shows the same for mass-spring. Both are only 2 s long: play at
+             50% speed or freeze the last frame.
+             Optional overlay: Q1-01_drop-volume-error-4-solvers.png ("< 1%").
+  0:32-0:40  F1_drop_ms-vs-xpbd_preview.mp4 (PREVIEW; mass-spring top, XPBD
+             bottom, render + mesh), then F1_shake_ms-vs-xpbd_preview.mp4.
+             If you want cleaner 64 spp footage, the older (stiffer-material)
+             I1-05 / I1-06 side-by-sides look good too.
+
+VOICE-OVER (~64 words)
+  We treat jello as a mesh of tetrahedra.
+  On that one mesh we built two solvers. The first puts a spring on every
+  edge. The second, XPBD, treats each edge as a constraint. Edges alone let
+  the jello collapse, so both solvers also preserve each tetrahedron's volume, to
+  within one percent. With matched materials, the two solvers drop and shake almost
+  identically.
+
+
+==============================================================================
+[0:40 - 1:05]  3. RENDERING                                       Speaker: TBD
+==============================================================================
+
+VISUALS (3_rendering/)
+  0:40-0:45  S0-02_cbspheres-glass-mirror-broken.png -> R1-01_cbspheres-glass-
+             mirror.png (before/after: the glass sphere was black, now refracts).
+  0:45-0:50  R1-03_ior-sweep.png (index of refraction 1.0 -> 2.0) or
+             R3-05_backdrop-clear-vs-red.png (left half: clear jello).
+  0:50-0:56  R3-01_absorption-sweep.png (absorption x0.25 / x1 / x4).
+             Optional quick flash: R3-04_beer-lambert-analytic-check.png.
+  0:56-1:05  R3-06_hero-impact-backdrop.png (squashed jello magnifying the
+             spheres), then I1-02_drop-xpbd.mp4 / I1-03_shake-mass-spring.mp4
+             (64 spp renders, 4 s each). F1-01_final-filmstrip_preview.png
+             (PREVIEW) shows the calibrated-material scenes as stills.
+
+VOICE-OVER (~56 words)
+  Every frame goes to our path tracer, built on homework three as a starting point.
+  We added glass-like refraction with exact Fresnel terms, so light bends at the
+  jello's surface. Inside, Beer-Lambert absorption soaks up green and blue
+  and lets red through, so thicker jello looks deeper. When the block squashes,
+  its curved sides become lenses and magnify what's behind it.
+
+
+==============================================================================
+[1:05 - 1:30]  4. CALIBRATION                                     Speaker: TBD
+==============================================================================
+
+VISUALS (4_calibration/)
+  1:05-1:10  K1-01_tracking-overlay.png (green edge points, yellow center
+             line on the real video).
+  1:10-1:16  K1-02_real-sway.png (the measured sway: decaying cosine, 4.00 Hz).
+             Optional: K1-05_cylinder-mesh.png ("we model the cup as a
+             frustum").
+  1:16-1:21  K1-04_real-vs-sim.png (real dots vs. simulated line, in phase).
+  1:21-1:30  overlay_ms-and-xpbd.mp4 (PREVIEW, 6 s): the video with our
+             simulated outline drawn on top; cyan = mass-spring, yellow = XPBD.
+             Alternative: real_vs_xpbd.mp4.
+
+VOICE-OVER (~60 words)
+  To choose the material's properties, we filmed real jello. We track its edges in every
+  frame. After the push, its top sways at 4 hertz, and the swing shrinks
+  by about forty percent every second. We tuned each solver's
+  stiffness and viscosity until it matched both numbers. Then we fit a
+  camera to the phone's camera, and drew our outline over the video. It stays in
+  step for over five seconds.
+
+Note: 
+  (Forty percent per second = a decay rate of 0.48 /s, since e^-0.48 = 0.62.
+  Put "4.00 Hz, 0.48 /s" on screen as text instead of reading the numbers.)
+
+
+==============================================================================
+[1:30 - 1:55]  5. LESSONS AND WRAP-UP                            Speaker: TBD
+==============================================================================
+
+VISUALS (5_lessons/)
+  1:30-1:37  E1-03_energy-decay-vs-substeps.png (XPBD losing energy on the
+             stiff test material).
+  1:37-1:42  Back to overlay_ms-and-xpbd.mp4 or K1-04_real-vs-sim.png, with a
+             text callout: "numerical damping 0.030 /s vs. real 0.48 /s".
+  1:42-1:55  Recap montage under the summary sentence, one shot per clause:
+             a simulation clip ("simulated it two ways"), R3-06_hero-impact-
+             backdrop.png ("path traced it"), then 1_hook/real_vs_ms.mp4
+             ("matched it to a real video"). Replace R3-06 with the 256 spp
+             hero stills from scripts/render_final.sh hero if they are ready.
+             End card on "Thanks for watching": names, course, webpage URL.
+  Blooper option: M1-03_dt-too-large-blowup-slowmo.mp4 (the block exploding
+  with too large a time step) after the end card.
+
+VOICE-OVER (~65 words)
+  Our biggest lesson was about damping. XPBD's numerical damping drained a
+  stiff test block in a third of a second, but on real jello it's only six
+  percent of the decay, so both solvers need the same real viscosity.
+  To summarize, we simulated jello two ways, path traced it, and matched it to
+  a real video, and it sways in step with the real thing.
+  Thanks for watching!
+
+
+==============================================================================
+FACT SHEET (from the paper, in case someone ad-libs)
+==============================================================================
+  Real sway: 3.995 Hz, amplitude decay 0.483 /s (damping ratio 0.019).
+  Fitted material: mass-spring E = 9847 Pa, eta = 12.8 Pa s (800 substeps);
+                   XPBD E = 9939 Pa, eta = 12.1 Pa s (400 substeps).
+  Numerical-only decay (eta = 0): mass-spring 0.011 /s, XPBD 0.030 /s (~6%).
+  Stiff test material: XPBD loses 96% of its energy in 0.33 s (150 substeps).
+  Volume error with volume terms: < 1% (0.06-0.51% in the final scenes).
+  Simulated first swing is ~15% smaller than the real one (8.2 vs. 9.6 mm).
+  Camera fit: silhouette overlap (IoU) 0.96. Absorption check: within 1.1%.
+  Mesh: 10 cm cube, 8^3 cells, 2,560 tets; cup: frustum, 3,600 tets.
+
+
+==============================================================================
+AFTER EDITING
+==============================================================================
+  - Upload to YouTube as unlisted (or google drive); put the link in final.tex and on the webpage.
+  - Showcase clip / GIF: 1_hook/real_vs_ms.mp4 or
+    4_calibration/overlay_ms-and-xpbd.mp4, trimmed to the first 3 s after
+    the push.
